@@ -1,0 +1,23 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# names that change with their content
+/assets/index-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/files.worker-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/bank.worker-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/fflate.module-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/basis_transcoder-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+# asked for with ?v=<version of the house>
+/assets/house.bin
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.ktx2
+  Cache-Control: public, max-age=31536000, immutable

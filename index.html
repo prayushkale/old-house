@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Old House</title>
+<meta name="description" content="Walk through the old house room by room, from the gate to the roof.">
+<meta name="theme-color" content="#0e5560">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/assets/poster.webp">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="on-start">
+<canvas id="view" aria-label="View inside the house"></canvas>
+
+<main id="start">
+  <img id="poster" src="/assets/poster.webp" alt="The front of the house, seen from the path under the trees">
+  <div class="sign">
+    <h1>The Old House</h1>
+    <p>Walk through it room by room, from the gate to the roof.</p>
+    <div class="go"><button id="walk" class="btn sun" type="button">Walk in</button><button id="guided" class="btn" type="button">Take the guided walk</button></div>
+  </div>
+  <div class="dado">
+    <div class="line" id="bar" role="progressbar" aria-label="Loading the house" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <ul class="keys for-keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>E</kbd> open doors, switch lights</li><li><kbd>Shift</kbd> run</li><li><kbd>M</kbd> map</li></ul>
+    <ul class="keys for-touch"><li>Left thumb walks</li><li>Right thumb looks around</li><li>Tap a door to open it</li></ul>
+    <p id="load" role="status">Loading the house</p>
+  </div>
+</main>
+
+<div id="hud">
+  <i id="dot"></i>
+  <button id="use" type="button" tabindex="-1" hidden><span></span><small></small><kbd>E</kbd></button>
+  <div id="caption" aria-live="polite"><i></i><b></b><span></span></div>
+  <p id="toast" role="status"></p>
+  <nav id="corner"><button id="b-map" class="tool" type="button">Map</button><button id="b-menu" class="tool" type="button">Menu</button></nav>
+  <div id="pads" aria-hidden="true"><div id="stick"><i></i></div><button id="p-jump" class="tool" type="button" tabindex="-1">Jump</button><button id="p-crouch" class="tool" type="button" tabindex="-1">Crouch</button><button id="p-torch" class="tool" type="button" tabindex="-1">Torch</button></div>
+</div>
+
+<section id="walkbar" class="dado" aria-label="Guided walk" hidden>
+  <div class="line"><i></i></div>
+  <p><b></b><span></span></p>
+  <div><button id="t-back" class="tool" type="button">Back</button><button id="t-pause" class="tool" type="button">Pause</button><button id="t-next" class="tool" type="button">Next room</button><button id="t-end" class="tool sun" type="button">Walk by myself</button></div>
+</section>
+
+<section id="menu" class="wall" role="dialog" aria-modal="true" aria-labelledby="menu-t" hidden>
+  <div class="lime">
+    <h2 id="menu-t">The Old House</h2>
+    <ul>
+      <li><button id="m-go" type="button">Keep walking</button></li><li><button id="m-tour" type="button">Take the guided walk</button></li><li><button id="m-map" type="button">Open the map</button></li><li><button id="m-photo" type="button">Save a photo of this view</button></li><li class="fs"><button id="m-full" type="button">Fill the screen</button></li>
+    </ul>
+  </div>
+  <div class="dado">
+    <div class="line"><i></i></div>
+    <form id="set">
+      <fieldset><legend>Time of day</legend><label><input type="radio" name="time" value="day"><span>Morning</span></label><label><input type="radio" name="time" value="night"><span>After dark</span></label></fieldset>
+      <fieldset><legend>Picture quality</legend><label><input type="radio" name="quality" value="auto"><span>Auto</span></label><label><input type="radio" name="quality" value="low"><span>Low</span></label><label><input type="radio" name="quality" value="medium"><span>Medium</span></label><label><input type="radio" name="quality" value="high"><span>High</span></label><p id="gpu"></p></fieldset>
+      <label class="range"><span>Sound volume</span><input type="range" name="volume" min="0" max="1" step=".05"></label>
+      <label class="range"><span>Look speed</span><input type="range" name="sens" min=".3" max="2.5" step=".05"></label>
+      <label class="range"><span>Field of view</span><input type="range" name="fov" min="50" max="85" step="1"></label>
+      <label class="check"><input type="checkbox" name="bob"><span>Head moves with each step</span></label>
+      <label class="check"><input type="checkbox" name="invert"><span>Look up by pulling back</span></label>
+    </form>
+    <dl class="for-keys"><div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk, or use the arrow keys</dd></div><div><dt><kbd>E</kbd></dt><dd>Open doors, switch lights and fans (or click)</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Run</dd></div><div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div><div><dt><kbd>C</kbd></dt><dd>Crouch</dd></div><div><dt><kbd>F</kbd></dt><dd>Torch</dd></div><div><dt><kbd>N</kbd></dt><dd>Morning or after dark</dd></div><div><dt><kbd>M</kbd></dt><dd>Map</dd></div><div><dt><kbd>G</kbd></dt><dd>Guided walk</dd></div><div><dt><kbd>P</kbd></dt><dd>Save a photo</dd></div></dl>
+  </div>
+</section>
+
+<section id="map" class="wall" role="dialog" aria-modal="true" aria-labelledby="map-t" hidden>
+  <div class="lime"><h2 id="map-t">Where to?</h2><ul id="places"></ul></div>
+  <div class="plan"><canvas id="plan" aria-hidden="true"></canvas></div>
+  <div class="dado"><div class="line"><i></i></div><p>Pick a room, or any spot on the plan.</p><button id="map-x" class="tool sun" type="button">Back to the walk</button></div>
+</section>
+
+<section id="fail" class="wall" role="alert" hidden><div class="lime"><h2></h2><p></p></div><div class="dado"><div class="line"><i></i></div><button class="btn sun" type="button">Try again</button></div></section>
+<noscript>This walk needs JavaScript. Turn it on in the browser settings and load the page again.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

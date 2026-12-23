@@ -1,0 +1,9 @@
+node_modules/
+dist/
+videos/
+*.log
+__pycache__/
+.DS_Store
+.wrangler/
+.dev.vars*
+.env*
