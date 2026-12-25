@@ -195,6 +195,28 @@ def litter(b):
         x, y = q.uniform(3.6, 5.7), q.uniform(4.6, 8.2); s = q.uniform(.012, .045); flatq(b, x - s, x + s, y - s * q.uniform(.3, .9), y + s * q.uniform(.3, .9), zf + .006 + .004 * q.random(), c=('6f6a5e', '5d4c3b', '7f7d73', '3f3329', '633026', '46543f')[q.integers(6)], a=q.uniform(0, 180), n=3, bump=.006, seed=k)
 
 
+def cobra(b, p, a=0, s=1.0):
+    """small spectacled cobra, coiled, its head up and the hood spread; looks along local -y. A mesh of its own, so that the last bake still fits everything else"""
+    h = lambda c: np.array(hexc(c)); n0, n1 = 90, 74; t = np.linspace(0, 1, n0); an = -math.pi / 2 - 2 * math.pi * 2.35 * (1 - t); q = .101 - .062 * t ** 1.1
+    coil = np.stack([q * np.cos(an), q * np.sin(an), .012 + .020 * np.clip((t - .45) / .55, 0, 1) ** 1.5 + .0015 * np.sin(an * 3)], 1)
+    key = np.array([coil[-1], (.016, -.030, .040), (.017, -.012, .062), (.006, .006, .092), (0, .008, .125), (0, .003, .158), (0, -.006, .184), (0, -.019, .1985), (0, -.036, .2005), (0, -.053, .1950)]); k = np.linspace(0, len(key) - 1, n1); i = np.clip(k.astype(int), 0, len(key) - 2); f = (k - i)[:, None]; K = np.concatenate([[coil[-6]], key, [2 * key[-1] - key[-2]]]); A, B_, C_, D_ = K[i], K[i + 1], K[i + 2], K[i + 3]
+    neck = .5 * (2 * B_ + (C_ - A) * f + (2 * A - 5 * B_ + 4 * C_ - D_) * f ** 2 + (3 * B_ - A - 3 * C_ + D_) * f ** 3); P0 = np.concatenate([coil[:-1], neck]); m = len(P0); v = np.concatenate([np.full(n0 - 1, -1.), k])          # v: place along the raised part, in key points
+    T = np.gradient(P0, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); W = np.zeros((m, 3)); W[-1] = (1, 0, 0)
+    for j in range(m - 2, -1, -1): w = W[j + 1] - T[j] * (W[j + 1] @ T[j]); W[j] = w / np.linalg.norm(w)
+    D = np.cross(T, W); L = np.linspace(0, 1, n0 - 1); r = np.concatenate([.0022 + .0113 * np.clip(L / .42, 0, 1) ** .8, np.full(n1, .0135)]); up = v >= 0; x = np.clip(v, 0, 9)
+    wd = np.where(up, np.interp(x, [0, 2, 3, 3.6, 4.2, 5, 5.6, 6.2, 6.8, 7.4, 8, 8.6, 9], [.0135, .0122, .0150, .0225, .0300, .0320, .0275, .0180, .0112, .0118, .0112, .0080, .0030]), r); dp = np.where(up, np.interp(x, [0, 2, 3, 4.2, 5, 6, 6.8, 7.4, 8, 8.6, 9], [.0135, .0118, .0095, .0062, .0058, .0070, .0088, .0092, .0082, .0058, .0022]), r)
+    g = np.linspace(0, 2 * np.pi, 33); cs, sn = np.cos(g), np.sin(g); bend = np.where(up, np.clip((wd - .014) * .55, 0, 1), 0)
+    P = P0[:, None] + (wd[:, None] * cs)[..., None] * W[:, None] + (dp[:, None] * sn - bend[:, None] * cs ** 2)[..., None] * D[:, None]                                     # the rims of the hood reach forward
+    back, side, belly, dark, pale = h('54432f'), h('443627'), h('978767'), h('1c1510'), h('b3a583'); mix = lambda c, e, w: c * (1 - w[..., None]) + e * w[..., None]; st = lambda a_, b_, q_: np.clip((q_ - a_) / (b_ - a_), 0, 1); V_, S = np.broadcast_to(v[:, None], P.shape[:2]), np.broadcast_to(sn, P.shape[:2])
+    ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P0, axis=0), axis=1))])[:, None]; col = mix(np.broadcast_to(back, P.shape), side, .5 + .5 * np.sin(g * 2 + 1)[None] * np.ones((m, 1))); col = mix(col, h('6b593f'), .55 * st(.55, .95, np.sin(ln / .021 * 2 * np.pi)) * (V_ < 3)); col = mix(col, belly, st(.05, -.35, S) * st(.6, 2.4, V_))
+    for c_, w_ in ((3.15, .20), (3.85, .26)): col = mix(col, dark, .85 * st(-.10, -.40, S) * st(w_, w_ * .5, abs(V_ - c_)))                                                    # two dark bands across the throat
+    X = wd[:, None] * cs; e1 = np.hypot(abs(X) - .0125, (V_ - 5.0) * .030); u_ = np.where(V_ < 5, abs(np.hypot(X / .0125, (V_ - 4.75) / .62) - 1) * .0125, 1); on = st(.10, .35, S) * (V_ > 3); col = mix(col, pale, on * np.maximum(st(.0082, .0060, e1), st(.0030, .0016, u_))); col = mix(col, dark, on * st(.0050, .0034, e1))           # the spectacles on the back of the hood
+    col = col * (1 - .10 * (st(.0, 1.0, np.sin(ln / .0046 * 2 * np.pi) * np.sin(g * 8)[None])))[..., None]; lo = np.clip(.50 + .50 * st(.0, .030, P[..., 2]), 0, 1)
+    with b.ctx(chunk='#Z', warpf=None, grp='vl'), b.at(p, a=a, sc=s):
+        b.patch(P, 'woven', col, uv=np.stack([np.broadcast_to(g / (2 * np.pi) * .26, P.shape[:2]), np.broadcast_to(ln * 3, P.shape[:2])], -1), wrapu=True, rough=.42, mul=np.repeat(lo[..., None], 3, -1))
+        for sx in (-1, 1): b.ball((sx * .0094, -.0385, .2030), .0024, 'plastic', '080605', seg=10, rows=7, rough=.12); b.tube([(sx * .0004, -.0535, .1938), (sx * .0006, -.0610, .1905), (sx * .0036, -.0685, .1880)], [.0007, .0006, .0003], 'plain', '6d1a1c', seg=5, cap=False)
+
+
 def store(b):
     """everything in here has years of dust on it: colours lose a third of their strength"""
     t = b.tint; b.tint = lambda mat, c, n: (lambda C: (C * .64 + (C @ np.array([.21, .72, .07]))[:, None] * np.array([.40, .365, .325])) * .84)(t(mat, c, n))
@@ -202,3 +224,4 @@ def store(b):
         from back import squeeze
         with b.ctx(room='store', grp='vl', warpf=squeeze): doorway(b); middle(b); post_near(b); low(b); post_far(b); front(b); litter(b)
     finally: del b.tint
+    with b.ctx(room='store'): cobra(b, (7.695, 6.605, ZF), a=172)
